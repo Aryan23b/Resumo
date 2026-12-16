@@ -1,8 +1,11 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import express from "express";
 import multer from "multer";
+import { fileURLToPath } from "node:url";
 import uploadRouter from "./routes/upload.js";
 import { ApiError } from "./utils/apiError.js";
+
+dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 const app = express();
 const port = Number(process.env.PORT) || 3001;

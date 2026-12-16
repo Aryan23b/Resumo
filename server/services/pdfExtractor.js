@@ -19,7 +19,9 @@ export async function extractPdfText(buffer) {
       throw new ApiError(422, "The PDF is empty or has no pages.");
     }
 
-    const text = result.text.trim();
+    const text = result.text
+      .replace(/^\s*--\s+\d+\s+of\s+\d+\s+--\s*$/gm, "")
+      .trim();
     const readableCharacterCount = text.replace(/\s/g, "").length;
 
     if (readableCharacterCount < MIN_EXTRACTABLE_CHARACTERS) {

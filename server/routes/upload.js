@@ -1,22 +1,27 @@
 import { Router } from "express";
 import multer from "multer";
+import { extractPdfText } from "../services/pdfExtractor.js";
+import { MAX_PDF_SIZE, validatePdfUpload } from "../services/validator.js";
 
 const router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 5 * 1024 * 1024 }
+  limits: { fileSize: MAX_PDF_SIZE },
 });
 
-router.post("/upload", upload.single("resume"), (req, res) => {
-  if (!req.file) {
-    return res.status(400).json({ error: "Choose a resume file to upload." });
-  }
+router.post("/upload", upload.single("resume"), async (req, res, next) => {
+  try {
+    validatePdfUpload(req.file);
+    const text = await extractPdfText(req.file.buffer);
 
-  return res.status(200).json({
-    message: "Upload received.",
-    fileName: req.file.originalname,
-    size: req.file.size
-  });
+    return res.status(200).json({
+      message: "Resume PDF extracted.",
+      fileName: req.file.originalname,
+      textLength: text.length,
+    });
+  } catch (error) {
+    return next(error);
+  }
 });
 
 export default router;

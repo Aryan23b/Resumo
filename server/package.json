@@ -2,6 +2,9 @@
   "name": "resume-to-portfolio-server",
   "private": true,
   "type": "module",
+  "engines": {
+    "node": ">=20.16.0 <21 || >=22.3.0"
+  },
   "scripts": {
     "dev": "node --watch index.js",
     "start": "node index.js"
@@ -9,6 +12,8 @@
   "dependencies": {
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "pdf-parse": "^2.4.5",
+    "zod": "^4.6.7"
   }
 }

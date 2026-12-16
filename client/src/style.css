@@ -1,0 +1,104 @@
+:root {
+  font-family: Arial, Helvetica, sans-serif;
+  color: #242522;
+  background: #f5f4ef;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  margin: 0;
+}
+
+.upload-page {
+  display: grid;
+  min-height: 100vh;
+  place-items: center;
+  padding: 24px;
+}
+
+.upload-panel {
+  width: min(100%, 560px);
+  padding: 48px;
+  border: 1px solid #deded6;
+  background: #fffefa;
+}
+
+.eyebrow {
+  margin: 0 0 16px;
+  color: #655b3c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3rem);
+  letter-spacing: -0.04em;
+}
+
+.intro {
+  margin: 16px 0 32px;
+  color: #5e6059;
+  line-height: 1.6;
+}
+
+form {
+  display: grid;
+  gap: 12px;
+}
+
+label {
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+input {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #aaa99f;
+  background: #fffefa;
+}
+
+button {
+  justify-self: start;
+  margin-top: 8px;
+  padding: 12px 20px;
+  border: 0;
+  background: #34372d;
+  color: #fffefa;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 3px solid #8a7746;
+  outline-offset: 3px;
+}
+
+button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+
+.status {
+  min-height: 24px;
+  margin: 20px 0 0;
+  color: #41443b;
+  line-height: 1.5;
+}
+
+@media (max-width: 480px) {
+  .upload-panel {
+    padding: 28px 24px;
+  }
+}

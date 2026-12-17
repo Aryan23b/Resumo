@@ -7,28 +7,42 @@ const SECTION_NAMES = new Map([
   ["objective", "about"],
   ["experience", "experience"],
   ["work experience", "experience"],
+  ["work experience and internships", "experience"],
+  ["internships", "experience"],
   ["professional experience", "experience"],
   ["employment", "experience"],
   ["employment history", "experience"],
+  ["career history", "experience"],
   ["education", "education"],
   ["academic background", "education"],
   ["academic history", "education"],
+  ["academic qualifications", "education"],
   ["skills", "skills"],
   ["technical skills", "skills"],
+  ["technical and professional skills", "skills"],
+  ["skills and tools", "skills"],
+  ["technologies", "skills"],
   ["core skills", "skills"],
   ["key skills", "skills"],
   ["projects", "projects"],
   ["selected projects", "projects"],
   ["personal projects", "projects"],
   ["academic projects", "projects"],
+  ["key projects", "projects"],
+  ["projects and publications", "projects"],
   ["certifications", "certifications"],
   ["certificates", "certifications"],
   ["licenses and certifications", "certifications"],
+  ["certifications and licenses", "certifications"],
   ["achievements", "achievements"],
   ["awards", "achievements"],
   ["honors", "achievements"],
+  ["honors and awards", "achievements"],
+  ["awards and honors", "achievements"],
+  ["awards and achievements", "achievements"],
   ["accomplishments", "achievements"],
   ["certifications and achievements", "combined"],
+  ["awards and certifications", "combined"],
 ]);
 
 const ROLE_WORDS =
@@ -192,19 +206,48 @@ function findLinks(text) {
   return { linkedin, github, website, other: urls };
 }
 
-function findLocation(text) {
+function findLocation(text, headerLines = []) {
   for (const line of text.split(/\r?\n/)) {
-    const value = line.match(/^\s*location\s*[:|]\s*(.+)$/i)?.[1];
+    const value = line.match(/^\s*(?:location|address)\s*[:|]\s*(.+)$/i)?.[1];
     if (value) {
       return value.trim();
     }
   }
+
+  for (const line of headerLines) {
+    for (const part of line.split(/\s*[|·•]\s*/)) {
+      const candidate = part.trim();
+      if (
+        !candidate ||
+        candidate.includes("@") ||
+        /(?:https?:\/\/|www\.|\.(?:com|dev|io|org|net)\b)/i.test(candidate) ||
+        /\d{3,}/.test(candidate) ||
+        ROLE_WORDS.test(candidate) ||
+        DEGREE_WORDS.test(candidate)
+      ) {
+        continue;
+      }
+      if (
+        /^[A-Z][\p{L}.'-]+(?:\s+[A-Z][\p{L}.'-]+)*,\s*[A-Z][\p{L}.'-]+(?:\s+[A-Z][\p{L}.'-]+)*$/u.test(
+          candidate,
+        )
+      ) {
+        return candidate;
+      }
+    }
+  }
+
   return "";
 }
 
 function isNameCandidate(value) {
-  const words = value.trim().split(/\s+/);
-  if (words.length < 2 || words.length > 5 || ROLE_WORDS.test(value)) {
+  const trimmed = value.trim();
+  if (/^(?:resume|curriculum vitae|cv)$/i.test(trimmed)) {
+    return false;
+  }
+
+  const words = trimmed.split(/\s+/);
+  if (words.length < 2 || words.length > 5 || ROLE_WORDS.test(trimmed)) {
     return false;
   }
 
@@ -213,7 +256,7 @@ function isNameCandidate(value) {
 
 function findName(headerLines) {
   for (let index = 0; index < Math.min(headerLines.length, 8); index += 1) {
-    const parts = headerLines[index].split(/\s+[|·]\s+/);
+    const parts = headerLines[index].split(/\s+(?:[|·•]|—)\s+/);
     const name = parts.find((part) => isNameCandidate(part));
     if (name) {
       return {
@@ -294,8 +337,37 @@ function findDateRange(lines) {
   return null;
 }
 
+function splitSubBlocks(lines, shouldStartNewBlock) {
+  const result = [];
+  for (const block of splitBlocks(lines ?? [])) {
+    let current = [];
+    for (let i = 0; i < block.length; i += 1) {
+      const line = block[i];
+      if (current.length > 0 && shouldStartNewBlock(current, line, block, i)) {
+        result.push(current);
+        current = [];
+      }
+      current.push(line);
+    }
+    if (current.length > 0) {
+      result.push(current);
+    }
+  }
+  return result;
+}
+
 function parseEducation(lines) {
-  return splitBlocks(lines ?? []).map((block) => {
+  const blocks = splitSubBlocks(lines, (current, line) => {
+    const hasYearOrDegree = current.some(
+      (item) => YEAR.test(item) || DEGREE_WORDS.test(item),
+    );
+    const looksLikeNewInstitution =
+      !isBulletLine(line) &&
+      /\b(university|college|institute|school)\b/i.test(line);
+    return hasYearOrDegree && looksLikeNewInstitution;
+  });
+
+  return blocks.map((block) => {
     const entries = getContentLines(block);
     const dateLine = findDateRange(entries);
     const yearLine =
@@ -347,7 +419,26 @@ function isBulletLine(line) {
 }
 
 function parseExperience(lines) {
-  return splitBlocks(lines ?? []).map((block) => {
+  const blocks = splitSubBlocks(lines, (current, line, block, index) => {
+    if (isBulletLine(line)) {
+      return false;
+    }
+    const hadBulletsOrDate = current.some(
+      (item) => isBulletLine(item) || DATE_RANGE.test(item),
+    );
+    if (!hadBulletsOrDate) {
+      return false;
+    }
+    const nextLine = block[index + 1] ?? "";
+    return (
+      DATE_RANGE.test(line) ||
+      /\bat\b/i.test(line) ||
+      line.includes("|") ||
+      (!isBulletLine(nextLine) && DATE_RANGE.test(nextLine))
+    );
+  });
+
+  return blocks.map((block) => {
     const sourceLines = block.filter((line) => line.trim());
     const entries = sourceLines.map(cleanListItem);
     const usedLines = new Set();
@@ -399,7 +490,25 @@ function parseExperience(lines) {
 }
 
 function parseProjects(lines) {
-  return splitBlocks(lines ?? []).map((block) => {
+  const blocks = splitSubBlocks(lines, (current, line) => {
+    if (isBulletLine(line)) {
+      return false;
+    }
+    const isMetaLine =
+      /^(?:tech(?:nologies)?|stack|link|url|description)\s*:/i.test(line) ||
+      /(?:https?:\/\/|www\.)/i.test(line);
+    if (isMetaLine) {
+      return false;
+    }
+    const currentHasDetails = current.some((item) =>
+      /^(?:tech(?:nologies)?|stack|link|url)\s*:/i.test(item),
+    );
+    const looksLikeTitle =
+      line.split(/\s+/).length <= 7 && !/[.!?]$/.test(line.trim());
+    return currentHasDetails && looksLikeTitle;
+  });
+
+  return blocks.map((block) => {
     const entries = getContentLines(block);
     const title = entries[0] ?? "";
     const tech = [];
@@ -472,7 +581,7 @@ export function parseResumeHeuristically(text) {
     about: findAbout(sections.get("about")),
     email: findEmail(text),
     phone: findPhone(text, header),
-    location: findLocation(text),
+    location: findLocation(text, header),
     links: findLinks(text),
     education: parseEducation(sections.get("education")),
     experience: parseExperience(sections.get("experience")),

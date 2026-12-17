@@ -107,3 +107,32 @@ test("keeps missing fields empty when parsing a compact resume", () => {
   assert.equal(result.projects[0].link, "");
   assert.equal(validateResumeData(result).success, true);
 });
+
+test("extracts city-state location and separates entries without blank lines", () => {
+  const denseResume = `
+Casey Lane
+Data Analyst
+casey.lane@example.test | Austin, TX
+
+EXPERIENCE
+Bright Metrics
+Data Analyst | 2022 - 2025
+- Prepared weekly service reports.
+Harbor Data
+Junior Analyst | 2020 - 2022
+- Built automated SQL quality checks.
+
+EDUCATION
+Lakeview University
+Bachelor of Science in Statistics
+2018 - 2022
+`;
+  const result = parseResumeHeuristically(denseResume);
+
+  assert.equal(result.location, "Austin, TX");
+  assert.equal(result.experience.length, 2);
+  assert.equal(result.experience[0].company, "Bright Metrics");
+  assert.equal(result.experience[1].company, "Harbor Data");
+  assert.equal(result.education.length, 1);
+  assert.equal(validateResumeData(result).success, true);
+});

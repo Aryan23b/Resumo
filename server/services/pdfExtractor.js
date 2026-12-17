@@ -9,8 +9,11 @@ import { ApiError } from "../utils/apiError.js";
 
 const MIN_EXTRACTABLE_CHARACTERS = 30;
 
-export async function extractPdfText(buffer) {
-  const parser = new PDFParse({ data: buffer });
+export async function extractPdfText(
+  buffer,
+  createParser = (data) => new PDFParse({ data }),
+) {
+  const parser = createParser(buffer);
 
   try {
     const result = await parser.getText();

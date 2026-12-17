@@ -64,6 +64,33 @@ export function validateResumeData(data) {
   return resumeSchema.safeParse(data);
 }
 
+function hasText(...values) {
+  return values.some((value) => typeof value === "string" && value.trim());
+}
+
+export function hasResumeContent(resume) {
+  return (
+    hasText(resume.name, resume.headline, resume.about) ||
+    resume.education.some((entry) =>
+      hasText(entry.institution, entry.degree, entry.years, entry.grade),
+    ) ||
+    resume.experience.some(
+      (entry) =>
+        hasText(entry.company, entry.role, entry.duration) ||
+        entry.points.some((point) => hasText(point)),
+    ) ||
+    resume.skills.technical.some((item) => hasText(item)) ||
+    resume.skills.other.some((item) => hasText(item)) ||
+    resume.projects.some(
+      (project) =>
+        hasText(project.title, project.description, project.link) ||
+        project.tech.some((item) => hasText(item)),
+    ) ||
+    resume.certifications.some((item) => hasText(item)) ||
+    resume.achievements.some((item) => hasText(item))
+  );
+}
+
 export function validatePdfUpload(file) {
   if (!file) {
     throw new ApiError(400, "Choose a resume file to upload.");

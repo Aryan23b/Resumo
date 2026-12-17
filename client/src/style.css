@@ -17,6 +17,7 @@
   --accent: #705b2e;
   --accent-strong: #55431e;
   --accent-soft: #eee9dc;
+  --primary-button-text: #fffefa;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -31,6 +32,7 @@
     --accent: #d7bf80;
     --accent-strong: #e4d3a6;
     --accent-soft: #343025;
+    --primary-button-text: #191a17;
   }
 }
 
@@ -257,7 +259,7 @@ input[type="file"]::file-selector-button {
 .primary-button {
   justify-self: start;
   background: var(--accent-strong);
-  color: #fffefa;
+  color: var(--primary-button-text);
 }
 
 .secondary-button {

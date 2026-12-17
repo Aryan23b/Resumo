@@ -1,0 +1,48 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>
+endobj
+4 0 obj
+<< /Length 898 >>
+stream
+BT /F1 11 Tf 48 750 Td (Casey Lane) Tj ET
+BT /F1 11 Tf 48 729 Td (Data Analyst) Tj ET
+BT /F1 11 Tf 48 708 Td (casey.lane@example.test | Austin, TX) Tj ET
+BT /F1 11 Tf 48 687 Td (SKILLS) Tj ET
+BT /F1 11 Tf 48 666 Td (SQL, Python, Tableau) Tj ET
+BT /F1 11 Tf 48 645 Td (PROJECTS) Tj ET
+BT /F1 11 Tf 48 624 Td (City Transit Dashboard) Tj ET
+BT /F1 11 Tf 48 603 Td (A dashboard for city bus performance.) Tj ET
+BT /F1 11 Tf 48 582 Td (Tech: Python, Tableau) Tj ET
+BT /F1 11 Tf 320 690 Td (EXPERIENCE) Tj ET
+BT /F1 11 Tf 320 666 Td (Bright Metrics) Tj ET
+BT /F1 11 Tf 320 642 Td (Data Analyst | 2022 - 2025) Tj ET
+BT /F1 11 Tf 320 618 Td (- Prepared weekly service reports for transit teams.) Tj ET
+BT /F1 11 Tf 320 594 Td (EDUCATION) Tj ET
+BT /F1 11 Tf 320 570 Td (Lakeview University) Tj ET
+BT /F1 11 Tf 320 546 Td (Bachelor of Science in Statistics) Tj ET
+BT /F1 11 Tf 320 522 Td (2018 - 2022) Tj ET
+endstream
+endobj
+5 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000001189 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1259
+%%EOF

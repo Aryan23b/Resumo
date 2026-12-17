@@ -1,5 +1,7 @@
 import dotenv from "dotenv";
 import express from "express";
+import fs from "node:fs";
+import path from "node:path";
 import multer from "multer";
 import { fileURLToPath } from "node:url";
 import { createAuthRouter } from "./routes/auth.js";
@@ -13,13 +15,30 @@ dotenv.config({ path: fileURLToPath(new URL("../.env", import.meta.url)) });
 
 export function createApp(db = getDatabase()) {
   const app = express();
+  const clientDistPath = fileURLToPath(
+    new URL("../client/dist", import.meta.url),
+  );
 
+  app.set("trust proxy", 1);
   app.use(express.json({ limit: "1mb" }));
   app.use(attachSessionMiddleware(db));
 
+  app.get("/api/health", (_req, res) => {
+    res.json({ ok: true });
+  });
   app.use("/api/auth", createAuthRouter(db));
   app.use("/api", createPortfoliosRouter(db));
   app.use("/api", createUploadRouter(db));
+
+  if (fs.existsSync(clientDistPath)) {
+    app.use(express.static(clientDistPath));
+    app.get("*", (req, res, next) => {
+      if (req.path.startsWith("/api")) {
+        return next();
+      }
+      return res.sendFile(path.join(clientDistPath, "index.html"));
+    });
+  }
 
   app.use((error, _req, res, _next) => {
     if (error.code === "LIMIT_FILE_SIZE") {

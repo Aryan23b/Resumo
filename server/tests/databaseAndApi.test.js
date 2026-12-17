@@ -95,6 +95,14 @@ test("supports full upload, auth, template rendering, and persistence API flow",
     const baseUrl = `http://127.0.0.1:${port}`;
     const workspaceId = "ws-integration-test-01";
 
+    const healthRes = await fetch(`${baseUrl}/api/health`);
+    assert.equal(healthRes.status, 200);
+    assert.deepEqual(await healthRes.json(), { ok: true });
+
+    const homeRes = await fetch(`${baseUrl}/`);
+    assert.equal(homeRes.status, 200);
+    assert.match(await homeRes.text(), /<div id="root"><\/div>/);
+
     const pdfBytes = fs.readFileSync(
       new URL("../../samples/two-column-resume.pdf", import.meta.url),
     );

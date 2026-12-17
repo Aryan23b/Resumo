@@ -56,11 +56,12 @@ npm run dev
 Open <http://localhost:5173>, choose a PDF (or pick a sample from
 [`samples/`](./samples/)), select a template, and click **Create portfolio**.
 
-Run the automated tests and production build:
+Run the production build and start the single-server app:
 
 ```powershell
 npm test
 npm run build
+npm start
 ```
 
 ## How parsing, editing, and persistence work
@@ -83,6 +84,7 @@ npm run build
 
 ## API
 
+- `GET /api/health` — Returns `{ "ok": true }` for deployment health checks.
 - `POST /api/upload` — Multipart PDF upload (`resume`, optional `templateId`);
   extracts text (with multi-column reconstruction and OCR fallback), parses,
   renders, and persists the portfolio.
@@ -129,9 +131,31 @@ README.md               Setup and project notes
 
 ![Generated portfolio on mobile](screenshots/portfolio-mobile.png)
 
-## Known notes
+## Known limitations
 
-- First-time OCR downloads English Tesseract training data (`eng.traineddata`)
-  into `server/data/tesseract/` (ignored by Git) if not already cached.
-- OCR accuracy depends on scan resolution and contrast; low-contrast or
-  handwritten scans may still require editing in **02 Edit**.
+- **OCR scope and first-run cache:** OCR is currently configured for English
+  resumes (`eng.traineddata`), capped at the first 5 pages, and downloads the
+  trained data into `server/data/tesseract/` on first run. Very low-resolution,
+  skewed, or handwritten scans may require manual cleanup in **02 Edit**.
+- **Complex multi-column and non-standard layouts:** The coordinate-based
+  extractor reconstructs standard two-column layouts, but resumes with
+  three-column grids, overlapping tables, or non-standard heading names may
+  still require editing after parsing without Gemini.
+- **Local SQLite storage:** Portfolios and user accounts are stored in a local
+  SQLite file (`server/data/resumo.db`). On free ephemeral cloud hosts without a
+  persistent disk, database data resets across restarts.
+- **External LLM dependency when keyed:** When `GEMINI_API_KEY` is set,
+  extracted resume text is sent to Google's Gemini API; without a key, only local
+  OCR and heuristic parsing run.
+- **No automated browser E2E suite:** Backend APIs, SQLite persistence, OCR
+  fallback, and layout reconstruction are covered by Node.js tests, while the
+  React UI and file download flow have not been automated with Playwright yet.
+
+## What I would improve with more time
+
+- Add image preprocessing (deskewing, contrast normalization) and multi-language
+  support for OCR, plus layout detection for three-column and table-heavy PDFs.
+- Add end-to-end browser tests (Playwright) covering PDF upload, live editing,
+  template switching, account sign-in, and verifying the downloaded HTML file.
+- Support custom public share links (`/p/:slug`), custom color/font controls in
+  the editor, and one-click export to ZIP or GitHub Pages.

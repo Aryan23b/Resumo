@@ -3,6 +3,7 @@ import test from "node:test";
 import {
   escapeHtml,
   generatePortfolioHtml,
+  PORTFOLIO_TEMPLATES,
 } from "../services/portfolioGenerator.js";
 
 function createEmptyResume() {
@@ -116,4 +117,16 @@ test("escapes resume content and omits unsafe link protocols", () => {
   assert.match(html, /&lt;svg onload=alert\(1\)&gt;/);
   assert.doesNotMatch(html, /href="(?:javascript|data):/i);
   assert.doesNotMatch(html, /<img src=x onerror=/i);
+});
+
+test("supports rendering all configured portfolio templates", () => {
+  const resume = createEmptyResume();
+  resume.name = "Alex Sharma";
+  resume.headline = "Full Stack Developer";
+
+  assert.equal(PORTFOLIO_TEMPLATES.length, 3);
+  for (const template of PORTFOLIO_TEMPLATES) {
+    const html = generatePortfolioHtml(resume, template.id);
+    assert.match(html, new RegExp(`class="theme-${template.id}"`));
+  }
 });

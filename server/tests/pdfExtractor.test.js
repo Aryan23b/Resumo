@@ -1,7 +1,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { InvalidPDFException, PasswordException } from "pdf-parse";
-import { extractPdfText } from "../services/pdfExtractor.js";
+import {
+  extractPdfDetails,
+  extractPdfText,
+  reconstructPageText,
+} from "../services/pdfExtractor.js";
 
 function createParser({ result, error }) {
   return () => ({
@@ -79,4 +83,55 @@ test("reports corrupted PDFs without exposing parser details", async () => {
       message: "This PDF appears to be corrupted. Please try another copy.",
     },
   );
+});
+
+test("falls back to OCR when a PDF has pages with no extractable text", async () => {
+  const parserFactory = () => ({
+    async getText() {
+      return { total: 1, text: "" };
+    },
+    async getScreenshot() {
+      return { pages: [{ data: Buffer.from("fake-png") }] };
+    },
+    async destroy() {},
+  });
+
+  const details = await extractPdfDetails(Buffer.alloc(0), parserFactory, {
+    recognizeImages: async (images) => {
+      assert.equal(images.length, 1);
+      return "Morgan Reed\nSoftware Developer\nmorgan@example.test";
+    },
+  });
+
+  assert.equal(details.usedOcr, true);
+  assert.equal(details.layout, "ocr");
+  assert.match(details.text, /Morgan Reed/);
+});
+
+test("reconstructs two-column PDF pages in left-then-right reading order", () => {
+  const makeItem = (x, y, width, str) => ({
+    str,
+    width,
+    height: 10,
+    transform: [1, 0, 0, 1, x, y],
+  });
+
+  const items = [
+    makeItem(48, 700, 37, "SKILLS"),
+    makeItem(320, 700, 71, "EXPERIENCE"),
+    makeItem(48, 680, 108, "SQL, Python, Tableau"),
+    makeItem(320, 680, 67, "Bright Metrics"),
+    makeItem(48, 660, 59, "PROJECTS"),
+    makeItem(320, 660, 130, "Data Analyst | 2022 - 2025"),
+    makeItem(48, 640, 112, "City Transit Dashboard"),
+    makeItem(320, 640, 180, "- Built weekly transit reports."),
+  ];
+
+  const reconstructed = reconstructPageText(items, 612);
+  assert.equal(reconstructed.isTwoColumn, true);
+  assert.ok(
+    reconstructed.text.indexOf("City Transit Dashboard") <
+      reconstructed.text.indexOf("EXPERIENCE"),
+  );
+  assert.doesNotMatch(reconstructed.text, /SKILLS EXPERIENCE/);
 });

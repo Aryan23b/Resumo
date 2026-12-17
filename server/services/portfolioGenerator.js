@@ -1,6 +1,34 @@
 import { portfolioTemplate } from "../templates/portfolioTemplate.js";
 import { validateResumeData } from "./validator.js";
 
+export const DEFAULT_TEMPLATE_ID = "editorial";
+
+export const PORTFOLIO_TEMPLATES = [
+  {
+    id: "editorial",
+    name: "Editorial",
+    description: "Warm serif headings, timeline accents, and pill skill tags.",
+  },
+  {
+    id: "modern",
+    name: "Modern Studio",
+    description: "Crisp slate-and-blue hero card, elevated grids, and glass header.",
+  },
+  {
+    id: "minimal",
+    name: "Minimal Mono",
+    description: "High-contrast monochrome layout with monospace developer accents.",
+  },
+];
+
+export function isValidTemplateId(templateId) {
+  return PORTFOLIO_TEMPLATES.some((template) => template.id === templateId);
+}
+
+export function normalizeTemplateId(templateId) {
+  return isValidTemplateId(templateId) ? templateId : DEFAULT_TEMPLATE_ID;
+}
+
 const HTML_ESCAPES = {
   "&": "&amp;",
   "<": "&lt;",
@@ -382,12 +410,16 @@ function renderHeader(resume, sections) {
     </header>`;
 }
 
-export function generatePortfolioHtml(resumeData) {
+export function generatePortfolioHtml(
+  resumeData,
+  templateId = DEFAULT_TEMPLATE_ID,
+) {
   const validation = validateResumeData(resumeData);
   if (!validation.success) {
     throw new TypeError("Portfolio data does not match the resume schema.");
   }
 
+  const theme = normalizeTemplateId(templateId);
   const resume = validation.data;
   const sections = [
     { id: "top", navLabel: "Home", html: renderHero(resume) },
@@ -424,6 +456,7 @@ export function generatePortfolioHtml(resumeData) {
   const replacements = {
     TITLE: escapeHtml(title),
     DESCRIPTION: escapeHtml(description),
+    THEME: escapeHtml(theme),
     HEADER: renderHeader(resume, sections),
     SECTIONS: sections.map((section) => section.html).join("\n"),
   };

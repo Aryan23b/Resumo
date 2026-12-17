@@ -482,9 +482,134 @@ export const portfolioTemplate = `<!doctype html>
           transition: none;
         }
       }
+
+      /* Theme: Modern Studio */
+      body.theme-modern {
+        --page: #f3f6fb;
+        --surface: #ffffff;
+        --text: #0f172a;
+        --muted: #475569;
+        --line: #dbe3f0;
+        --accent: #1d4ed8;
+        --accent-soft: #e0ebff;
+        font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body.theme-modern {
+          --page: #0b1120;
+          --surface: #111a2e;
+          --text: #f1f5f9;
+          --muted: #94a3b8;
+          --line: #23304c;
+          --accent: #60a5fa;
+          --accent-soft: #172544;
+        }
+      }
+
+      body.theme-modern .site-header {
+        background: color-mix(in srgb, var(--page) 88%, transparent);
+        backdrop-filter: blur(10px);
+      }
+
+      body.theme-modern .hero {
+        min-height: auto;
+        margin-top: var(--space-4);
+        padding: var(--space-6) var(--space-4);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        background: linear-gradient(135deg, var(--surface) 0%, var(--accent-soft) 100%);
+      }
+
+      body.theme-modern .hero h1,
+      body.theme-modern h2,
+      body.theme-modern h3 {
+        font-family: inherit;
+        font-weight: 750;
+      }
+
+      body.theme-modern .hero h1 {
+        font-size: clamp(2.4rem, 7vw, 4.5rem);
+        letter-spacing: -0.04em;
+      }
+
+      body.theme-modern .education-item,
+      body.theme-modern .project-card {
+        border-radius: 14px;
+        box-shadow: 0 8px 24px -18px rgba(15, 23, 42, 0.35);
+      }
+
+      body.theme-modern .chip {
+        border-radius: 8px;
+        font-weight: 600;
+      }
+
+      /* Theme: Minimal Mono */
+      body.theme-minimal {
+        --page: #ffffff;
+        --surface: #fafafa;
+        --text: #111111;
+        --muted: #52525b;
+        --line: #e4e4e7;
+        --accent: #111111;
+        --accent-soft: #f4f4f5;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+
+      @media (prefers-color-scheme: dark) {
+        body.theme-minimal {
+          --page: #09090b;
+          --surface: #121215;
+          --text: #fafafa;
+          --muted: #a1a1aa;
+          --line: #27272a;
+          --accent: #fafafa;
+          --accent-soft: #18181b;
+        }
+      }
+
+      body.theme-minimal .hero {
+        min-height: auto;
+        padding-block: var(--space-8) var(--space-6);
+      }
+
+      body.theme-minimal .hero h1,
+      body.theme-minimal h2,
+      body.theme-minimal h3 {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+
+      body.theme-minimal .hero h1 {
+        font-size: clamp(2.1rem, 6vw, 3.6rem);
+      }
+
+      body.theme-minimal .content-section {
+        padding-block: var(--space-6);
+      }
+
+      body.theme-minimal .content-section h2 {
+        font-size: 1.1rem;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      body.theme-minimal .entry-meta,
+      body.theme-minimal .education-meta,
+      body.theme-minimal .contact-label,
+      body.theme-minimal .site-nav a,
+      body.theme-minimal .chip {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 0.85rem;
+      }
+
+      body.theme-minimal .chip {
+        border-radius: 2px;
+      }
     </style>
   </head>
-  <body>
+  <body class="theme-{{THEME}}">
     <a class="skip-link" href="#main-content">Skip to content</a>
     {{HEADER}}
     <main id="main-content" class="site-main">
@@ -536,7 +661,14 @@ export const portfolioTemplate = `<!doctype html>
           { threshold: 0.12 },
         );
 
-        revealItems.forEach((item) => observer.observe(item));
+        revealItems.forEach((item) => {
+          const rect = item.getBoundingClientRect();
+          if (rect.top < window.innerHeight && rect.bottom > 0) {
+            item.classList.add("is-visible");
+          } else {
+            observer.observe(item);
+          }
+        });
       } else {
         revealItems.forEach((item) => item.classList.add("is-visible"));
       }

@@ -1,24 +1,33 @@
 # Resumo
 
-Resumo turns a PDF resume into a responsive portfolio. I built it so a user
-can upload a resume, preview the generated page, and download it as one HTML
-file that works offline.
+Resumo turns a PDF resume into a responsive portfolio. A user can upload a
+standard, multi-column, or scanned PDF resume, edit any extracted section,
+switch across multiple portfolio templates, save portfolios in a local SQLite
+database, and download the generated page as one self-contained HTML file that
+works offline.
 
 ## Tech stack
 
-- **Node.js and Express** handle uploads and the API. Multer keeps the PDF in
-  memory while it is processed.
-- **pdf-parse** extracts text from PDFs. **Zod** checks structured resume data.
-- **Gemini** can organize extracted text when an API key is configured. A
-  local heuristic parser is used when the key is missing or Gemini fails.
-- **React and Vite** provide the upload and preview screens.
-- The portfolio uses one HTML template with inline CSS and a small inline
-  script, so the downloaded file has no external runtime dependencies.
+- **Node.js and Express** handle uploads, portfolio persistence, and
+  authentication APIs. Multer keeps uploaded PDFs in memory during processing.
+- **pdf-parse** (`pdfjs-dist`) extracts text with coordinate-based multi-column
+  layout reconstruction, and **Tesseract.js** runs local OCR when a PDF is
+  scanned or image-only.
+- **Gemini** can organize extracted text when `GEMINI_API_KEY` is configured,
+  with **Zod** validation and automatic fallback to an enhanced local heuristic
+  parser when no key is set or Gemini fails.
+- **Node.js built-in SQLite (`node:sqlite`)** and `node:crypto` persist users
+  and saved portfolios across sessions.
+- **React and Vite** provide the Upload, Edit, and Preview workflow, plus
+  optional account sign-in and guest workspace persistence.
+- Each portfolio template (`Editorial`, `Modern Studio`, `Minimal Mono`) renders
+  to a single HTML file with inline CSS and a small inline script, requiring no
+  external runtime dependencies.
 
 ## Run it locally
 
-I tested the app with Node.js 20.16 or later in the 20.x series, or Node.js
-22.3 or later. These versions meet the `pdf-parse` engine requirement.
+Tested with Node.js 22.15 (requires Node.js 20.16+ or 22.3+ for `pdf-parse` and
+Node.js 22.5+ for `node:sqlite`).
 
 ```powershell
 git clone https://github.com/Aryan23b/Resumo.git
@@ -27,16 +36,16 @@ npm install
 Copy-Item .env.example .env
 ```
 
-Open `.env` and optionally add a Gemini API key:
+Open `.env` and optionally add a Gemini API key and session secret:
 
 ```dotenv
 PORT=3001
 GEMINI_API_KEY=your_key_here
+SESSION_SECRET=optional_random_secret
 ```
 
-The value is plain text after `=`; do not put it in brackets or quotes. You can
-leave it blank to use basic parsing without sending resume text to Gemini. Keep
-the actual `.env` file private; it is ignored by Git.
+Leave `GEMINI_API_KEY` blank to parse locally without calling Gemini. Keep
+`.env` private; it is ignored by Git.
 
 Start the app:
 
@@ -44,87 +53,85 @@ Start the app:
 npm run dev
 ```
 
-Open <http://localhost:5173>, choose a PDF, and select **Create portfolio**.
-The sample PDFs in [`samples/`](./samples/) can be used to try the upload
-flow.
+Open <http://localhost:5173>, choose a PDF (or pick a sample from
+[`samples/`](./samples/)), select a template, and click **Create portfolio**.
 
-Run the automated checks and production build:
+Run the automated tests and production build:
 
 ```powershell
 npm test
 npm run build
 ```
 
-## How parsing works
+## How parsing, editing, and persistence work
 
-The server checks the upload's MIME type, size, and `%PDF` signature before
-extracting text. It rejects empty, corrupted, password-protected, and
-low-text PDFs with a friendly message. Scanned or image-only resumes are not
-read because the app does not currently run OCR.
-
-If `GEMINI_API_KEY` is set, the server asks Gemini to return data matching the
-resume schema. It validates that response and retries once after a failure.
-After a second failure, it falls back to the heuristic parser. If no key is
-configured, it uses the heuristic parser immediately. The heuristic parser
-looks for common section headings and contact details; it does not fill in
-missing information. If the result has no name, headline, about text, or
-populated resume sections, the API asks the user to upload a clearer resume
-instead of showing an empty portfolio.
-
-When Gemini is configured, extracted resume text is sent to Google's Gemini
-API. Without a key, the app does not make that request.
+1. **Upload validation & extraction:** The server validates MIME type, size
+   (<= 5 MB), and `%PDF` signature. It extracts text using `pdfjs-dist` item
+   coordinates to reconstruct two-column layouts in left-then-right reading
+   order. If extractable text is below 30 characters, it renders pages to PNG
+   and runs local **Tesseract.js** OCR automatically (up to 5 pages).
+2. **Structured parsing:** With `GEMINI_API_KEY`, Gemini extracts JSON matching
+   the Zod `resumeSchema` (retrying once before falling back). Without a key,
+   the local heuristic parser extracts header details, location, links,
+   experience, education, skills, projects, certifications, and achievements.
+3. **Editing & templates:** After generation, users can open **02 Edit** to
+   modify any field or entry and switch live between **Editorial**, **Modern
+   Studio**, and **Minimal Mono** templates.
+4. **Accounts & persistence:** Uploads and edits are automatically saved to
+   `server/data/resumo.db` (SQLite) for the browser workspace or signed-in
+   account, and the active portfolio ID is restored on refresh.
 
 ## API
 
-`POST /api/upload` accepts a multipart form with one file field named `resume`.
-A successful response includes the parsed `resume`, a `message` describing
-the parsing result, and the generated `portfolioHtml`.
-
-The API returns a short JSON error message for invalid uploads and parsing
-failures. The server logs unexpected errors but does not send stack traces to
-the browser.
+- `POST /api/upload` — Multipart PDF upload (`resume`, optional `templateId`);
+  extracts text (with multi-column reconstruction and OCR fallback), parses,
+  renders, and persists the portfolio.
+- `GET /api/templates` — Lists available portfolio templates.
+- `POST /api/render` — Re-renders `portfolioHtml` for validated resume JSON and
+  `templateId`.
+- `GET / POST / PUT / DELETE /api/portfolios` — Lists, creates, updates, and
+  deletes saved portfolios for the current user or workspace.
+- `POST /api/auth/register`, `POST /api/auth/login`, `POST /api/auth/logout`,
+  `GET /api/auth/me` — Optional account authentication with `scrypt` password
+  hashing and signed `HttpOnly` session cookies (claims guest workspace
+  portfolios upon sign-in).
 
 ## Project structure
 
 ```text
 client/                 React and Vite app
-  src/                  Upload and preview views
+  src/
+    components/         AuthPanel and ResumeEditor components
+    api.js              Workspace ID and API fetch wrapper
+    App.jsx             Upload, Edit, and Preview workflow
 server/
-  routes/               Upload API route
-  services/             PDF extraction, parsing, validation, HTML generation
-  templates/            Self-contained portfolio HTML template
-  tests/                Node.js tests
-samples/                Synthetic PDF resumes for testing
-screenshots/            Reserved for app screenshots
+  routes/               Upload, portfolio CRUD, and auth routes
+  services/             PDF & OCR extraction, parsing, SQLite DB, auth, HTML generation
+  templates/            Self-contained multi-theme portfolio HTML template
+  tests/                Node.js unit and integration tests
+samples/                Synthetic PDF resumes (minimal, single-column, two-column)
+screenshots/            Application and generated portfolio screenshots
 .env.example            Local environment variable template
 README.md               Setup and project notes
 ```
 
 ## Screenshots
 
-### Upload view
+### Upload & template selection
 
 ![Upload screen](screenshots/upload-view.png)
 
-### Generated portfolio (desktop and mobile)
+### Generated portfolios (Editorial & Modern Studio, desktop & mobile)
 
-![Generated portfolio on desktop](screenshots/portfolio-desktop.png)
+![Generated Editorial portfolio on desktop](screenshots/portfolio-desktop.png)
+
+![Generated Modern Studio portfolio on desktop](screenshots/portfolio-modern.png)
 
 ![Generated portfolio on mobile](screenshots/portfolio-mobile.png)
 
-## Known limitations
+## Known notes
 
-- Scanned or image-only resumes need OCR, which is not included.
-- The heuristic parser relies on extractable text and familiar section
-  headings. Unusual layouts, especially two-column resumes, may be parsed out
-  of order.
-- There is one portfolio template and no editing screen, account system, or
-  database. Resume data is held only while the current page is open.
-- If Gemini is configured, resume text is sent to Google's API; without the
-  key, the app uses local basic parsing.
-- There is no automated browser test for saving the downloaded file.
-
-## What I would improve with more time
-
-I would add OCR for scanned resumes, improve parsing for multi-column layouts,
-and add browser tests that upload a PDF and verify the downloaded HTML file.
+- First-time OCR downloads English Tesseract training data (`eng.traineddata`)
+  into `server/data/tesseract/` (ignored by Git) if not already cached.
+- OCR accuracy depends on scan resolution and contrast; low-contrast or
+  handwritten scans may still require editing in **02 Edit**.
